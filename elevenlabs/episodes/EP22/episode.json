@@ -1,1 +1,20 @@
-{"animal":"SATIN_BOWERBIRD","duration":24,"loop":true,"captions":["Burung ini sengaja\nnyari warna biru.","Dia namdur satin jantan.","Dia menyusun ranting\njadi lorong kecil,","lalu mengumpulkan hiasan","seperti bulu\ndan bunga biru.","Lorong itu jadi arena pikat.","Kalau betina datang,","dia bisa memamerkan\nhiasannya sambil menari.","Sarang untuk bertelur\ndibuat terpisah.","Dan dia masih nyari\nsatu benda lagi."]}
+{
+  "animal": "PARROTFISH",
+  "duration": 23.0,
+  "loop": true,
+  "captions": [
+    "Ikan ini tidur\ndi kantong lendir!",
+    "Dibuatnya sendiri.",
+    "Ini ikan kakatua\nkepala peluru,",
+    "Chlorurus sordidus.",
+    "Sebelum tidur,",
+    "ia membungkus tubuhnya",
+    "dengan lendir bening.",
+    "Peneliti mengujinya",
+    "dengan parasit laut kecil.",
+    "Ikan tanpa selubung",
+    "lebih sering diserang.",
+    "Jadi, kantong lendirnya",
+    "bisa bantu melindungi\nsaat tidur."
+  ]
+}
