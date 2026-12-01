@@ -1,4 +1,4 @@
-"""Original chip score (22-24 s) and synchronized electric sound; ElevenLabs is narration only."""
+"""Original chip score (22-24 s), tongue snap, spray pops and vomit hit; ElevenLabs is narration only."""
 import argparse,importlib.util,json,wave
 from pathlib import Path
 import numpy as np
@@ -13,10 +13,14 @@ def main():
     for i in range(int(dur*2)):
         z=t-i*.5; env=np.exp(-np.maximum(z,0)*9)*(z>=0)*(z<.5)
         bed+=.023*env*np.sin(2*np.pi*[165,196,220,147][i%4]*z)
-    for pivot in (.08,timing['captions'][1][0],timing['captions'][6][0],timing['captions'][8][0]):
+    c=[x[0] for x in timing['captions']]
+    for k in range(int((c[5]-c[4])*9)):  # pulsed pops of the beetle's hot spray
+        z=t-(c[4]+.1+k/9); env=np.exp(-np.maximum(z,0)*40)*(z>=0)*(z<.12)
+        bed+=.10*env*rng.standard_normal(len(t))
+    for pivot in (.06,c[2],c[5]+.4):
         z=t-pivot; env=np.exp(-np.maximum(z,0)*10)*(z>=0)*(z<.65)
         bed+=env*(.16*rng.standard_normal(len(t))+.12*np.sin(2*np.pi*(230*z-90*z*z)))
-    z=t-(dur-.95); env=np.clip(z/.95,0,1)**2*(z>=0)  # charge-up whine that resolves into the opening zap on loop
+    z=t-(dur-.95); env=np.clip(z/.95,0,1)**2*(z>=0)  # rising whoosh that resolves into the opening tongue snap on loop
     bed+=.06*env*np.sin(2*np.pi*(180*z+260*z*z))+.02*env*rng.standard_normal(len(t))
     bed*=np.minimum(1,t/.03)*np.minimum(1,np.maximum(0,(dur-t)/.08))
     stereo=np.stack((bed,np.roll(bed,50)),axis=1)
