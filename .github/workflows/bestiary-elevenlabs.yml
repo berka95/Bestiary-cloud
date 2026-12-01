@@ -78,6 +78,15 @@ jobs:
         with:
           path: elevenlabs/.work/${{ inputs.episode }}/*/speech.json
           key: ${{ steps.narration.outputs.cache-primary-key }}
+      - name: Print QA report
+        if: inputs.generate
+        working-directory: elevenlabs
+        env:
+          EPISODE: ${{ inputs.episode }}
+        run: |
+          cat "output/$EPISODE/qa.json"
+          ffprobe -v error -show_entries stream=codec_name,profile,width,height,r_frame_rate,sample_rate,channels -show_entries format=duration -of compact output/"$EPISODE"/*.mp4
+          cat .work/"$EPISODE"/*/timing.json
       - name: Attach verified MP4 and publishing package
         if: inputs.generate
         uses: actions/upload-artifact@v4
