@@ -1,6 +1,7 @@
 {
   "animal": "VOLTA_ELECTRIC_EEL",
   "duration": 23.0,
+  "loop": true,
   "captions": [
     "Sengatan ikan ini\ntembus 860 volt.",
     "Ini belut listrik Volta,",

@@ -16,6 +16,8 @@ def main():
     for pivot in (.08,timing['captions'][1][0],timing['captions'][6][0],timing['captions'][8][0]):
         z=t-pivot; env=np.exp(-np.maximum(z,0)*10)*(z>=0)*(z<.65)
         bed+=env*(.16*rng.standard_normal(len(t))+.12*np.sin(2*np.pi*(230*z-90*z*z)))
+    z=t-(dur-.95); env=np.clip(z/.95,0,1)**2*(z>=0)  # charge-up whine that resolves into the opening zap on loop
+    bed+=.06*env*np.sin(2*np.pi*(180*z+260*z*z))+.02*env*rng.standard_normal(len(t))
     bed*=np.minimum(1,t/.03)*np.minimum(1,np.maximum(0,(dur-t)/.08))
     stereo=np.stack((bed,np.roll(bed,50)),axis=1)
     music=a.video.with_suffix('.wav')

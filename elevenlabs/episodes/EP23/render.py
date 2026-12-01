@@ -109,6 +109,8 @@ def hud(d, t, caps, volts, label_amt):
             d.rectangle((156 + j * 10, 22, 163 + j * 10, 30), fill=('#fff4a1' if j > 7 else '#62dce0') if on else '#163638')
         big = ImageFont.truetype(FONT, 30)
         d.text((135, 92), f'{v} V', font=big, anchor='mm', fill='#fff4a1', stroke_width=2, stroke_fill='#0b2326')
+        if v >= 800:
+            d.text((135, 116), '≈4× TEGANGAN STOPKONTAK', font=f, anchor='mm', fill='#bff3e8', stroke_width=1, stroke_fill='#0b2326')
     if label_amt > 0:
         y = int(48 - 20 * (1 - label_amt))
         d.rectangle((40, y, 230, y + 30), fill='#0b2326', outline='#d3b76c')
@@ -116,11 +118,14 @@ def hud(d, t, caps, volts, label_amt):
         d.text((135, y + 21), 'IKAN PISAU · BUKAN BELUT', font=f, anchor='mm', fill='#bff3e8')
 
 
-def frame(t, timing):
+LOOP = 1.0  # final second pre-rolls the opening so the Short loops seamlessly
+
+
+def scene(t, timing):
     dur = timing['duration']; c = [x[0] for x in timing['captions']]
     # Scene boundaries are the start times of narration cues.
     s_rec, s_not, s_hunt, s_shock, s_freeze, s_strike = c[1], c[3], c[5], c[6], c[7], c[8]
-    end_fade = smooth((t - (dur - .9)) / .9)
+    end_fade = 0.
     hit_open = max(0., 1 - abs(t - .35) / .5)
     hit_hunt = win(t, s_shock + .1, s_freeze + .2, .2)
     volts = smooth((t - s_rec) / 1.6) * (1 - smooth((t - s_not) / .4))
@@ -142,7 +147,7 @@ def frame(t, timing):
     if t < s_rec:
         preyx, preyy = 232, hy - 34
     mouth = max(lunge * (1 - smooth((t - s_strike - .6) / .3)), hit_open * .4)
-    glow = max(hit_open, hit_hunt, .5 * volts * (.5 + .5 * math.sin(t * 14)), .8 * win(t, dur - 1.1, dur + 1, .4))
+    glow = max(hit_open, hit_hunt, .5 * volts * (.5 + .5 * math.sin(t * 14)))
     eel(d, t, hx, hy, zoom, glow, mouth, label)
     show_prey = t < s_rec - .1 or (s_hunt <= t < s_strike + .45)
     if show_prey:
@@ -164,11 +169,19 @@ def frame(t, timing):
     flash = max(hit_open, hit_hunt * .6) * (.5 + .5 * math.sin(t * 50))
     if flash > .3:
         ov = Image.new('RGB', (W, H), (185, 255, 255)); im = Image.blend(im, ov, min(.35, flash * .3)); d = ImageDraw.Draw(im)
-    if end_fade > 0:  # closing beat: calm water, the eel's body glows once
-        ov = Image.new('RGB', (W, H), (4, 18, 22)); im = Image.blend(im, ov, end_fade * .55); d = ImageDraw.Draw(im)
     hud(d, t, c, volts, label)
+    return im, (hit_open > .2 or hit_hunt > .2)
+
+
+def frame(t, timing):
+    dur = timing['duration']
+    im, shaking = scene(t, timing)
+    if t > dur - LOOP:  # crossfade into the pre-roll of frame 0 (t - dur < 0)
+        pre, pre_shake = scene(t - dur, timing)
+        a = smooth((t - (dur - LOOP)) / (LOOP * .7))
+        im = Image.blend(im, pre, a); shaking = pre_shake if a > .5 else shaking
     shift = 0
-    if hit_open > .2 or hit_hunt > .2:
+    if shaking:
         shift = random.Random(int(t * 30)).randint(-3, 3)
     im = im.resize((1080, 1920), Image.Resampling.NEAREST)
     if shift:
