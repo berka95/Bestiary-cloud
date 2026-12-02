@@ -60,6 +60,7 @@ def sfx(duration, out_wav):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('frames'); ap.add_argument('out'); ap.add_argument('--preview')
+    ap.add_argument('--smooth', action='store_true', help='Lanczos upscale, no pixel HUD (smooth 3D test)')
     args = ap.parse_args()
     frames = sorted(Path(args.frames).glob('f*.png'))
     out = Path(args.out); out.parent.mkdir(parents=True, exist_ok=True)
@@ -71,8 +72,8 @@ def main():
                            stdin=subprocess.PIPE)
     picks = []
     for i, p in enumerate(frames):
-        im = hud(Image.open(p).convert('RGB'))
-        big = im.resize((1080, 1920), Image.NEAREST)
+        im = Image.open(p).convert('RGB')
+        big = im.resize((1080, 1920), Image.LANCZOS) if args.smooth else hud(im).resize((1080, 1920), Image.NEAREST)
         enc.stdin.write(big.tobytes())
         if i in (0, 36, 72, 98, 114, 140):
             picks.append((i, big.copy()))

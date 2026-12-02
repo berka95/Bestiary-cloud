@@ -1,0 +1,80 @@
+name: BESTIARY Smooth 3D Style Test
+# One-off style test (smooth 3D Komodo, no pixel/16-bit look, ~5 s). Separate from "BESTIARY ElevenLabs";
+# uses no secrets and no ElevenLabs credits. Frames render in parallel chunks, then one job encodes the MP4.
+on:
+  push:
+    branches: [claude/project-thread-yszs20]
+    paths: ['voxel-test/komodo_3d.py', 'voxel-test/encode.py', '.github/workflows/smooth3d-style-test.yml']
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: Cycles samples per pixel (denoised)
+        default: '24'
+        type: string
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: true
+      matrix:
+        chunk: [0, 1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Blender (bpy)
+        run: python -m pip install --quiet bpy==5.1.2 numpy
+      - name: Render frames for this chunk (Cycles CPU)
+        working-directory: voxel-test
+        env:
+          SAMPLES: ${{ inputs.samples || '24' }}
+          CHUNK: ${{ matrix.chunk }}
+        run: |
+          start=$(( CHUNK * 25 )); end=$(( start + 24 ))
+          t0=$(date +%s)
+          python komodo_3d.py --out frames --start $start --end $end --samples "$SAMPLES" 2>&1 | grep -E "^(frame|RENDER_STATS|scene|look)|Error|Traceback"
+          echo "CHUNK_WALL_SECONDS=$(( $(date +%s) - t0 ))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frames-${{ matrix.chunk }}
+          path: voxel-test/frames/
+          retention-days: 2
+  encode:
+    needs: render
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install tools
+        run: |
+          python -m pip install --quiet numpy pillow
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -q && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core; fi
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frames-*
+          path: voxel-test/frames
+          merge-multiple: true
+      - name: Encode MP4 + preview
+        working-directory: voxel-test
+        run: |
+          ls frames | wc -l
+          python encode.py frames out/BESTIARY_3D_TEST_EP24_KOMODO.mp4 --preview out/BESTIARY_3D_TEST_preview.png --smooth
+          rm -f out/*.sfx.wav
+      - name: Print QA report
+        working-directory: voxel-test
+        run: |
+          f=out/BESTIARY_3D_TEST_EP24_KOMODO.mp4
+          ffprobe -v error -show_entries stream=codec_name,profile,width,height,r_frame_rate,nb_frames,sample_rate,channels:format=duration,size -of default=nw=1 "$f"
+          ffmpeg -hide_banner -i "$f" -vf blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.001:d=0.5 -an -f null - 2>&1 | grep -E "black_|freeze_" || echo "no black or frozen segments detected"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BESTIARY-3D-TEST
+          path: voxel-test/out/
+          retention-days: 30

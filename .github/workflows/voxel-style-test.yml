@@ -3,7 +3,7 @@ name: BESTIARY Voxel Style Test
 on:
   push:
     branches: [claude/project-thread-yszs20]
-    paths: ['voxel-test/**', '.github/workflows/voxel-style-test.yml']
+    paths: ['.github/workflows/voxel-style-test.yml']
   workflow_dispatch:
     inputs:
       samples:
