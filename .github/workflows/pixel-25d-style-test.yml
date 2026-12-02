@@ -1,0 +1,38 @@
+name: BESTIARY 2.5D Style Test
+# One-off style test (2.5D layered pixel-art Komodo, ~5 s). Separate from "BESTIARY ElevenLabs"; uses no secrets and no ElevenLabs credits.
+on:
+  push:
+    branches: [claude/project-thread-2sx934]
+    paths: ['2.5d-test/**', '.github/workflows/pixel-25d-style-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install tools
+        run: |
+          python -m pip install --quiet numpy pillow
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -q && sudo apt-get install -y --no-install-recommends ffmpeg; fi
+          ls /usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf || (sudo apt-get update -q && sudo apt-get install -y fonts-dejavu-core)
+      - name: Render 150 frames (2.5D layered pixel art)
+        working-directory: 2.5d-test
+        run: python komodo_25d.py --out out/BESTIARY_25D_TEST_EP24_KOMODO.mp4 --preview out/BESTIARY_25D_TEST_preview.png
+      - name: Print QA report
+        working-directory: 2.5d-test
+        run: |
+          f=out/BESTIARY_25D_TEST_EP24_KOMODO.mp4
+          ffprobe -v error -show_entries stream=codec_name,profile,width,height,r_frame_rate,nb_frames,sample_rate,channels:format=duration,size -of default=nw=1 "$f"
+          ffmpeg -hide_banner -i "$f" -vf blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.001:d=0.5 -an -f null - 2>&1 | grep -E "black_|freeze_" || echo "no black or frozen segments detected"
+          sha256sum out/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BESTIARY-25D-TEST
+          path: 2.5d-test/out/
+          retention-days: 30
