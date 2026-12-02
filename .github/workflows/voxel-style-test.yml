@@ -1,0 +1,54 @@
+name: BESTIARY Voxel Style Test
+# One-off style test (3D voxel Komodo, ~5 s). Separate from "BESTIARY ElevenLabs"; uses no secrets and no ElevenLabs credits.
+on:
+  push:
+    branches: [claude/project-thread-yszs20]
+    paths: ['voxel-test/**', '.github/workflows/voxel-style-test.yml']
+  workflow_dispatch:
+    inputs:
+      samples:
+        description: Cycles samples per pixel (denoised)
+        default: '24'
+        type: string
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install Blender (bpy) and tools
+        run: |
+          python -m pip install --quiet bpy==5.1.2 numpy pillow
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -q && sudo apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core
+          fi
+          nproc; free -h
+      - name: Render 150 voxel frames (Cycles CPU)
+        working-directory: voxel-test
+        env:
+          SAMPLES: ${{ inputs.samples || '24' }}
+        run: |
+          start=$(date +%s)
+          python komodo_voxel.py --out frames --samples "$SAMPLES" 2>&1 | grep -E "^(frame|RENDER_STATS|scene)|Error|Traceback"
+          echo "RENDER_WALL_SECONDS=$(( $(date +%s) - start ))"
+      - name: Encode MP4 + preview
+        working-directory: voxel-test
+        run: |
+          python encode.py frames out/BESTIARY_VOXEL_TEST_EP24_KOMODO.mp4 --preview out/BESTIARY_VOXEL_TEST_preview.png
+          rm -f out/*.sfx.wav
+      - name: Print QA report
+        working-directory: voxel-test
+        run: |
+          f=out/BESTIARY_VOXEL_TEST_EP24_KOMODO.mp4
+          ffprobe -v error -show_entries stream=codec_name,profile,width,height,r_frame_rate,nb_frames,sample_rate,channels:format=duration,size -of default=nw=1 "$f"
+          ffmpeg -hide_banner -i "$f" -vf blackdetect=d=0.1:pix_th=0.05,freezedetect=n=0.001:d=0.5 -an -f null - 2>&1 | grep -E "black_|freeze_" || echo "no black or frozen segments detected"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BESTIARY-VOXEL-TEST
+          path: voxel-test/out/
+          retention-days: 30
