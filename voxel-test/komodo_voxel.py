@@ -463,13 +463,13 @@ def pose(parts, st):
     parts['jaw'].rotation_euler = (0, jaw_open, 0)
     # tongue: two quick flicks while scenting, one more at the end
     ext = 0.
-    for a, b in ((2.30, 2.62), (2.70, 3.02), (4.42, 4.78)):
+    for a, b, reach in ((2.30, 2.62, 1.0), (2.70, 3.02, 1.0), (4.42, 4.74, .55)):
         if a <= t <= b:
             u = (t - a) / (b - a)
-            ext = max(ext, math.sin(u * math.pi) ** .6)
+            ext = max(ext, reach * math.sin(u * math.pi) ** .6)
     tg = parts['tongue']
     tg.scale = (max(ext, .001), 1, 1)
-    tg.rotation_euler = (math.radians(14) * math.sin(t * 40) * ext, math.radians(-6 + 10 * math.sin(t * 31)) * ext, math.radians(6) * math.sin(t * 23) * ext)
+    tg.rotation_euler = (math.radians(14) * math.sin(t * 40) * ext, math.radians(-12 + 6 * math.sin(t * 31)) * min(1., ext * 2), math.radians(6) * math.sin(t * 23) * ext)
     # tail: travelling wave, stronger while walking, whip on the bite
     whip = math.radians(18) * math.sin((t - 3.7) * 9) * math.exp(-max(0., t - 3.7) * 2.5) * (t > 3.7)
     for i, seg in enumerate(parts['tail']):
