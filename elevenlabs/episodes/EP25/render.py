@@ -13,7 +13,7 @@ W, H, FPS = 270, 480, 30
 FONT = '/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'
 MONO = '/usr/share/fonts/truetype/dejavu/DejaVuSansMono-Bold.ttf'
 SAND = 356
-LOOP = 1.0  # final second pre-rolls the opening so the Short loops seamlessly
+LOOP = .6  # final shot is staged in the opening set-up; only the HUD cross-fades into frame 0
 rng = random.Random(2525)
 SNOW = [(rng.uniform(0, W), rng.uniform(0, H), rng.uniform(0, 6.3), rng.random()) for _ in range(70)]
 BUBBLES = [(rng.uniform(0, W), rng.uniform(0, 1), rng.uniform(.6, 1.4)) for _ in range(14)]
@@ -349,11 +349,14 @@ def scene(t, timing):
             d.text((210, 300), 'GLUP!', font=font(FONT, 16), anchor='mm', fill='#fff4a1', stroke_width=2, stroke_fill='#2a0a0a')
         hud_box(d, 54, 46, 162, 40, 'MULUT PALSU', 'DITELAN BULAT', '#e3c25a', 16)
         corner(d, 'BERBURU MALAM')
-    else:  # SHOT 9: share prompt - push in on the shell, then loops to SHOT 1
+    else:  # SHOT 9: share prompt staged in the exact SHOT 1 set-up, so the loop seam is invisible
         u = t - s_tag
-        k = smooth(u / 1.2)
-        reef(d, t, 260 + 10 * u)
-        snail(d, t, 104 - 30 * k, SAND + 2, 2.1 + .5 * k, rostrum=.35 + .15 * math.sin(t * 2), proboscis=.25 * k, crawl=.4)
+        tt = t - timing['duration']  # same clock as the loop pre-roll of SHOT 1 (tt -> 0 at the seam)
+        k = smooth((tt + 1) / (s_wrong + 1))
+        reef(d, t, 20 + 10 * tt)
+        snail(d, t, 104 - 6 * k, SAND + 2, 2.1 + .2 * k, rostrum=.35 + .15 * math.sin(t * 2), proboscis=.25 + .2 * math.sin(t * 3), crawl=.4)
+        arrive = smooth((u - .3) / max(.5, timing['duration'] - s_tag - 1.3))  # fish swims back to its opening spot
+        fish(d, t, lerp(300, 222, arrive) + 6 * math.sin(t * 1.7), 292 + 5 * math.sin(t * 2.3), 1.9, face=-1)
         pop = smooth(u / .2)
         bw, bh = 218 * pop, 46
         d.rectangle((135 - bw / 2, 52, 135 + bw / 2, 52 + bh), fill='#08172a', outline='#9be37b', width=2)
