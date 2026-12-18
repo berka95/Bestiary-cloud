@@ -1,5 +1,5 @@
 """Original procedural pixel-art animation for BESTIARY EP25: geography cone snail (Conus geographus),
-venom harpoon and weaponised insulin (22-24 s, looping).
+venom harpoon and weaponised insulin (30 s cut requested by Berka, looping).
 
 EP24 retention format kept (bet hook, payoff by ~5 s, bonus fact, share prompt, new shot every 2-3 s).
 Single change vs EP24: the opening frame already shows predator and prey in motion
@@ -172,6 +172,25 @@ def snail(d, t, x, y, s, siphon=1., rostrum=0., gape=0., proboscis=0., harpoon=-
         d.text((ax, ay), '!', font=font(FONT, int(14 + 6 * alarm)), anchor='mm', fill='#ff5a4a', stroke_width=2, stroke_fill='#200808')
 
 
+def hollow_tooth(d, t, cx, cy, s):
+    """Macro of one hollow, barbed radular tooth (a hypodermic needle-like harpoon) with venom pulsing through."""
+    def P(px, py):
+        return (cx + px * s, cy + py * s)
+    outer = [P(-8, -90), P(8, -90), P(7, 40), P(14, 52), P(3, 50), P(0, 84), P(-3, 50), P(-14, 52), P(-7, 40)]
+    d.polygon(outer, fill='#efe6cc', outline='#8c7a5a')
+    d.polygon([P(-3.5, -88), P(3.5, -88), P(2.5, 60), P(-2.5, 60)], fill='#2a0f3a')  # hollow channel
+    for k in range(10):  # venom pulses travelling down the channel to the tip
+        v = (t * .9 + k / 10) % 1
+        px, py = P(0, lerp(-86, 60, v))
+        r = 1.6 * s
+        d.ellipse((px - r, py - r, px + r, py + r), fill='#c070ff' if k % 2 else '#e6a8ff')
+    tip = P(0, 84)
+    for k in range(3):  # droplets leaving the tip
+        v = (t * 1.3 + k / 3) % 1
+        d.ellipse((tip[0] - 2, tip[1] + v * 30 - 2, tip[0] + 2, tip[1] + v * 30 + 2), fill='#c070ff')
+    d.line((P(-6, -80), P(-5, 30)), fill='#fffaf0', width=max(1, int(s)))  # shine
+
+
 def fish(d, t, x, y, s, face=1, tilt=0., limp=0., col='#e8d070', stripe='#3a2a20'):
     """Small reef cardinalfish; limp 0-1 slows the tail and rolls the body (hypoglycaemic)."""
     f = face
@@ -240,7 +259,7 @@ def meter(d, x, y, level, label, col):
 # ---------------------------------------------------------------- shots
 def scene(t, timing):
     c = [x[0] for x in timing['captions']]
-    s_wrong, s_harp, s_kill, s_twist, s_ins, s_sugar, s_eat, s_tag = c[1:9]
+    s_wrong, s_harp, s_hollow, s_kill, s_twist, s_ins, s_sugar, s_eat, s_inside, s_tag = c[1:11]
     im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im)
     shake = False
 
@@ -273,7 +292,7 @@ def scene(t, timing):
             d.text((135, 112), 'SALAH!', font=font(FONT, 26), anchor='mm', fill='#ff5a4a', stroke_width=2, stroke_fill='#2a0a0a')
         shake = u < .35
         corner(d, 'MITOS ✕')
-    elif t < s_kill:  # SHOT 3 (payoff ~4-5 s): X-ray, venom bulb + harpoon tooth fires
+    elif t < s_hollow:  # SHOT 3 (payoff ~4-5 s): X-ray, venom bulb + harpoon tooth fires
         u = t - s_harp
         deep(d, t, (14, 18, 40))
         z = smooth(u / .35)
@@ -284,6 +303,17 @@ def scene(t, timing):
             tag(d, 20, 352, 'KANTONG RACUN', '#e6a8ff')
         hud_box(d, 54, 46, 162, 40, 'SENJATA RAHASIA', 'HARPUN BERACUN', '#e6a8ff', 16)
         corner(d, 'SCAN X-RAY')
+    elif t < s_kill and t >= s_hollow:  # SHOT 3b: macro of the hollow radular tooth, venom flowing through it
+        u = t - s_hollow
+        deep(d, t, (20, 14, 36))
+        hollow_tooth(d, t, 120 + 3 * math.sin(t * 1.8), 238, 1.45 + .06 * u)
+        if u > .4:
+            tag(d, 150, 160, 'SALURAN RACUN', '#e6a8ff')
+            d.line((168, 174, 124, 210), fill='#e6a8ff')
+        hud_box(d, 54, 46, 162, 40, 'GIGI RADULA', 'BERONGGA', '#fff6d8', 18)
+        if u > .6:
+            tag(d, 150, 300, '= JARUM SUNTIK', '#ffd36a')
+        corner(d, 'ZOOM MIKRO')
     elif t < s_twist:  # SHOT 4: a hand picks up the shell in the shallows; sting, recoil
         u = t - s_kill
         reef(d, t, 80 + 10 * u, depth=-.6, sand_y=SAND)
@@ -337,7 +367,26 @@ def scene(t, timing):
         meter(d, 18, 120, 1 - .8 * lv, 'GULA', '#ff6b7a')
         hud_box(d, 54, 46, 162, 40, 'DUGAAN PENELITI', 'GULA DARAH ANJLOK', '#ff6b7a', 14)
         corner(d, 'EFEK INSULIN')
-    elif t < s_tag:  # SHOT 8: the net-like false mouth engulfs a fish whole
+    elif t >= s_inside and t < s_tag:  # SHOT 8b: X-ray of the swollen false mouth, harpoon strikes the trapped fish
+        u = t - s_inside
+        deep(d, t, (14, 18, 40))
+        z = smooth(u / .35)
+        sx_, sy_, sc = -120 - 30 * z, 330, 2.9 + .4 * z
+        snail(d, t, sx_, sy_, sc, rostrum=1., gape=.2, proboscis=0, xray=1.)
+        cx_ = sx_ + (44 + 30) * sc; cy_ = sy_ - 3 * sc  # centre of the closed rostrum
+        rx, ry = 26 * sc * .5, 12 * sc * .5
+        d.ellipse((cx_ - rx - 10, cy_ - ry - 6, cx_ + rx + 10, cy_ + ry + 6), outline='#62dce0', width=2)
+        fish(d, t, cx_ + 8, cy_ - 2, 1.5, face=-1, tilt=.2, limp=1., col='#9fd8e8', stripe='#2a5a6a')
+        fire = smooth((u - .5) / .35)
+        hx = lerp(cx_ - rx - 30, cx_ + 2, fire)
+        d.line((cx_ - rx - 40, cy_ + 2, hx, cy_ + 2), fill='#f1a090', width=2)
+        d.polygon([(hx, cy_ - 2), (hx + 8, cy_ + 2), (hx, cy_ + 6)], fill='#fff6d8', outline='#b07a3a')
+        if fire >= 1:
+            k = (u * 4) % 1
+            d.ellipse((cx_ + 2 - 12 * k, cy_ + 2 - 12 * k, cx_ + 2 + 12 * k, cy_ + 2 + 12 * k), outline='#ff6b7a')
+        hud_box(d, 54, 46, 162, 40, 'DI DALAM MULUT', 'BARU DISENGAT', '#62dce0', 16)
+        corner(d, 'SCAN X-RAY')
+    elif t < s_inside:  # SHOT 8: the net-like false mouth engulfs a fish whole
         u = t - s_eat
         reef(d, t, 220 + 8 * u, depth=.4)
         gulp = smooth((u - .25) / .5)

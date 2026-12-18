@@ -1,4 +1,4 @@
-"""Original chip score (22-24 s, looping) with hits on each shot change; ElevenLabs is narration only."""
+"""Original chip score (30 s cut, looping) with hits on each shot change; ElevenLabs is narration only."""
 import argparse,importlib.util,json,wave
 from pathlib import Path
 import numpy as np
@@ -15,7 +15,7 @@ def main():
     notes=[147,175,220,262,233,175,196,220]
     for i in range(int(dur*4)):
         z=t-i*.25; env=np.exp(-np.maximum(z,0)*12)*(z>=0)*(z<.25)
-        f=notes[i%8]*(1.122 if i*.25>=c[4] else 1)
+        f=notes[i%8]*(1.122 if i*.25>=c[5] else 1)
         bed+=.016*env*np.sign(np.sin(2*np.pi*f*z))
     def hit(at,gain=.14,sweep=(260,-110),noise=.12,decay=10):
         z=t-at; env=np.exp(-np.maximum(z,0)*decay)*(z>=0)*(z<.6)
@@ -31,16 +31,20 @@ def main():
         z=t-(c[2]+.1+k*.22); env=np.exp(-np.maximum(z,0)*30)*(z>=0)*(z<.1)
         bed+=.045*env*np.sin(2*np.pi*1320*z)
     bed+=zip_(c[2]+.4,.05)                           # harpoon fires in the cutaway
-    bed+=zip_(c[3]+.7,.06)+hit(c[3]+.85,.12,(200,-80),.10,9)  # sting on the hand
-    z=t-c[4]; env=np.clip(z/.6,0,1)*(z>=0)*(z<c[5]-c[4]+.05)  # riser into the twist
+    for k in range(6):                               # venom drips through the hollow tooth
+        z=t-(c[3]+.15+k*.3); env=np.exp(-np.maximum(z,0)*25)*(z>=0)*(z<.15)
+        bed+=.035*env*np.sin(2*np.pi*(700-1500*z)*z)
+    bed+=zip_(c[4]+.7,.06)+hit(c[4]+.85,.12,(200,-80),.10,9)  # sting on the hand
+    z=t-c[5]; env=np.clip(z/.6,0,1)*(z>=0)*(z<c[6]-c[5]+.05)  # riser into the twist
     bed+=.05*env*np.sin(2*np.pi*(200*z+500*z*z))
     for k in range(8):                               # bubbly insulin cloud
-        z=t-(c[5]+.1+k*.18); env=np.exp(-np.maximum(z,0)*18)*(z>=0)*(z<.2)
+        z=t-(c[6]+.1+k*.18); env=np.exp(-np.maximum(z,0)*18)*(z>=0)*(z<.2)
         bed+=.03*env*np.sin(2*np.pi*(500+90*k+1800*z)*z)
-    z=t-c[6]; env=np.clip(z/.3,0,1)*np.exp(-np.maximum(z,0)*.8)*(z>=0)*(z<c[7]-c[6])  # sugar meter draining
+    z=t-c[7]; env=np.clip(z/.3,0,1)*np.exp(-np.maximum(z,0)*.8)*(z>=0)*(z<c[8]-c[7])  # sugar meter draining
     bed+=.035*env*np.sign(np.sin(2*np.pi*(440-260*np.clip(z/1.6,0,1))*z))
-    bed+=hit(c[7]+.75,.12,(120,-60),.06,7)           # gulp
-    bed+=hit(c[8],.05,(400,-200),.05,18)              # shot-change whoosh
+    bed+=hit(c[8]+.75,.12,(120,-60),.06,7)           # gulp
+    bed+=zip_(c[9]+.5,.06)+hit(c[9]+.85,.08,(160,-60),.05,10)  # harpoon inside the false mouth
+    bed+=hit(c[10],.05,(400,-200),.05,18)              # shot-change whoosh
     z=t-(dur-.95); env=np.clip(z/.95,0,1)**2*(z>=0)  # rising whoosh that lands on the opening pulse when it loops
     bed+=.05*env*np.sin(2*np.pi*(180*z+260*z*z))+.02*env*rng.standard_normal(len(t))
     bed*=np.minimum(1,t/.03)*np.minimum(1,np.maximum(0,(dur-t)/.08))
